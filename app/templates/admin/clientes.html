@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block page_title %}Clientes{% endblock %}
+{% block breadcrumb %}Administración / Clientes{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>{{ clientes|length }} Cliente(s) registrado(s)</h2>
+  </div>
+  {% if clientes %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Nombre</th><th>Empresa</th><th>Correo</th><th>Teléfono</th>
+          <th>RFC</th><th>Cotizaciones</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clientes %}
+        <tr>
+          <td style="font-weight:600">{{ c.nombre }}</td>
+          <td>{{ c.empresa or '—' }}</td>
+          <td style="font-size:.85rem">{{ c.email or '—' }}</td>
+          <td style="font-size:.85rem">{{ c.telefono or '—' }}</td>
+          <td style="font-size:.82rem;color:var(--gris)">{{ c.rfc or '—' }}</td>
+          <td style="text-align:center">
+            <span class="badge badge-blue">{{ c.cotizaciones|length }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('admin.editar_cliente', id=c.id) }}" class="btn-icon" title="Editar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+    </svg>
+    <h3>Sin clientes</h3>
+    <p>Los clientes se crean automáticamente al crear una cotización</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

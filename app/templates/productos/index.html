@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Productos{% endblock %}
+{% block page_title %}Catálogo de Productos{% endblock %}
+{% block breadcrumb %}Catálogo / Productos{% endblock %}
+
+{% block topbar_actions %}
+  <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importModal').classList.add('open')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    Importar Excel/CSV
+  </button>
+  <a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Nuevo Producto
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- FILTERS -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-body" style="padding:16px 20px">
+    <form method="GET" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="search-bar" style="max-width:300px">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar producto..." id="searchInput">
+      </div>
+      <select name="categoria" class="form-control" style="width:auto;min-width:180px">
+        <option value="">Todas las categorías</option>
+        {% for cat in categorias %}
+        <option value="{{ cat }}" {% if cat == categoria %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">Filtrar</button>
+      {% if q or categoria %}
+      <a href="{{ url_for('productos.index') }}" class="btn btn-ghost btn-sm">Limpiar</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+  <div class="card-header">
+    <h2>
+      {% if productos %}{{ productos|length }} producto(s){% else %}Sin resultados{% endif %}
+    </h2>
+  </div>
+  <div style="padding:0">
+    {% if productos %}
+    <div class="table-wrapper">
+      <table class="data-table" id="productosTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Unidad</th>
+            <th style="text-align:right">Precio Base</th>
+            <th style="text-align:center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in productos %}
+          <tr>
+            <td style="color:var(--gris);font-size:.8rem">{{ p.id }}</td>
+            <td>
+              <span style="font-weight:600">{{ p.nombre }}</span>
+              {% if p.descripcion %}
+              <div style="font-size:.75rem;color:var(--gris);margin-top:2px">{{ p.descripcion[:60] }}...</div>
+              {% endif %}
+            </td>
+            <td><span class="badge badge-blue">{{ p.categoria }}</span></td>
+            <td style="color:var(--gris-dark)">{{ p.unidad }}</td>
+            <td style="text-align:right;font-weight:700;color:var(--azul)">
+              ${{ "{:,.2f}".format(p.precio_base) }}
+            </td>
+            <td style="text-align:center">
+              <div style="display:flex;align-items:center;justify-content:center;gap:6px">
+                <button class="btn-icon" title="Editar"
+                  onclick="protectedLink('{{ url_for('productos.editar', id=p.id) }}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </button>
+                <form id="del-{{ p.id }}" method="POST"
+                      action="{{ url_for('productos.eliminar', id=p.id) }}" style="display:none">
+                </form>
+                <button class="btn-icon" title="Eliminar"
+                  style="color:var(--rojo);border-color:rgba(220,38,38,.2)"
+                  onclick="confirmarEliminar({{ p.id }}, '{{ p.nombre }}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+      </svg>
+      <h3>Sin productos</h3>
+      <p>Agrega tu primer producto o importa desde Excel</p>
+      <a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary" style="margin-top:12px">
+        Agregar Producto
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Importar desde Excel / CSV</h3>
+      <button class="btn-icon" onclick="document.getElementById('importModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--azul-light);border-radius:8px;padding:14px;margin-bottom:16px;font-size:.85rem">
+        <strong style="color:var(--azul)">📋 Formato requerido:</strong><br>
+        El archivo debe tener las columnas:<br>
+        <code style="background:rgba(27,42,107,.1);padding:2px 6px;border-radius:4px;font-size:.8rem">
+          nombre, categoria, unidad, precio_base
+        </code>
+        <br>(Opcional: <code style="background:rgba(27,42,107,.1);padding:2px 6px;border-radius:4px;font-size:.8rem">descripcion</code>)
+      </div>
+      <form method="POST" action="{{ url_for('productos.importar') }}" enctype="multipart/form-data">
+        <div class="form-group">
+          <label class="form-label">Archivo Excel o CSV <span class="required">*</span></label>
+          <input type="file" name="archivo" class="form-control" accept=".xlsx,.xls,.csv" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+          Importar Productos
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 style="color:var(--rojo)">⚠ Confirmar Eliminación</h3>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.9rem;margin-bottom:4px">¿Eliminar el producto:</p>
+      <p id="deleteProductName" style="font-weight:700;color:var(--azul);font-size:1rem;margin-bottom:16px"></p>
+      <p style="font-size:.875rem;color:var(--gris)">Esta acción no se puede deshacer. Ingresa tu contraseña para confirmar.</p>
+      <div class="form-group" style="margin-top:16px">
+        <label class="form-label">Contraseña</label>
+        <input type="password" id="deletePassInput" class="form-control" placeholder="••••••••">
+      </div>
+      <p id="deleteError" style="color:var(--rojo);font-size:.8rem;min-height:1.2em"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('deleteModal').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-danger" id="deleteConfirmBtn">Eliminar Producto</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Real-time search
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('#productosTable tbody tr').forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+});
+
+// Delete confirmation with password
+let deleteTargetId = null;
+
+function confirmarEliminar(id, nombre) {
+  deleteTargetId = id;
+  document.getElementById('deleteProductName').textContent = nombre;
+  document.getElementById('deletePassInput').value = '';
+  document.getElementById('deleteError').textContent = '';
+  document.getElementById('deleteModal').classList.add('open');
+  setTimeout(() => document.getElementById('deletePassInput').focus(), 100);
+}
+
+document.getElementById('deleteConfirmBtn').addEventListener('click', async () => {
+  const password = document.getElementById('deletePassInput').value;
+  if (!password) { document.getElementById('deleteError').textContent = 'Ingresa tu contraseña.'; return; }
+
+  const btn = document.getElementById('deleteConfirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.3);border-top-color:#fff;width:14px;height:14px"></span>';
+
+  const res  = await fetch('/verify-password', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ password })
+  });
+  const data = await res.json();
+
+  if (data.ok) {
+    document.getElementById('deleteModal').classList.remove('open');
+    document.getElementById(`del-${deleteTargetId}`).submit();
+  } else {
+    document.getElementById('deleteError').textContent = 'Contraseña incorrecta.';
+    btn.disabled = false;
+    btn.textContent = 'Eliminar Producto';
+  }
+});
+</script>
+{% endblock %}

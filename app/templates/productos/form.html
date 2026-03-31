@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{% if producto %}Editar Producto{% else %}Nuevo Producto{% endif %}{% endblock %}
+{% block page_title %}{% if producto %}Editar Producto{% else %}Nuevo Producto{% endif %}{% endblock %}
+{% block breadcrumb %}
+  Catálogo / <a href="{{ url_for('productos.index') }}" style="color:var(--azul)">Productos</a> /
+  {% if producto %}Editar{% else %}Nuevo{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="max-width:680px">
+  <div class="card">
+    <div class="card-header">
+      <h2>
+        {% if producto %}
+          ✏️ Editando: {{ producto.nombre }}
+        {% else %}
+          ➕ Nuevo Producto al Catálogo
+        {% endif %}
+      </h2>
+    </div>
+    <div class="card-body">
+      <form method="POST"
+            action="{{ url_for('productos.editar', id=producto.id) if producto else url_for('productos.nuevo') }}"
+            id="productoForm">
+
+        <div class="form-group">
+          <label class="form-label" for="nombre">Nombre del Producto <span class="required">*</span></label>
+          <input type="text" id="nombre" name="nombre" class="form-control"
+                 placeholder="Ej: Cemento Portland 50kg"
+                 value="{{ producto.nombre if producto else '' }}" required autofocus>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="categoria">Categoría <span class="required">*</span></label>
+            <input type="text" id="categoria" name="categoria" class="form-control"
+                   placeholder="Ej: Materiales, Mano de obra"
+                   value="{{ producto.categoria if producto else '' }}"
+                   list="categorias-list" required>
+            <datalist id="categorias-list">
+              {% for cat in categorias %}
+              <option value="{{ cat }}">
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="unidad">Unidad de Medida <span class="required">*</span></label>
+            <input type="text" id="unidad" name="unidad" class="form-control"
+                   placeholder="Ej: KG, M2, PZA, ML"
+                   value="{{ producto.unidad if producto else '' }}"
+                   list="unidades-list" required>
+            <datalist id="unidades-list">
+              <option value="PZA"><option value="KG"><option value="TON">
+              <option value="M2"><option value="M3"><option value="ML">
+              <option value="LT"><option value="HR"><option value="JOR">
+              <option value="SERV"><option value="GLOBAL">
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="precio_base">
+            Precio Base (sin IVA) <span class="required">*</span>
+          </label>
+          <div style="position:relative">
+            <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);
+                         color:var(--gris);font-weight:600">$</span>
+            <input type="number" id="precio_base" name="precio_base" class="form-control"
+                   placeholder="0.00" min="0" step="0.0001"
+                   value="{{ producto.precio_base if producto else '' }}"
+                   style="padding-left:28px" required>
+          </div>
+          <small style="color:var(--gris);font-size:.77rem">
+            ⚠ Ingresa el precio <strong>sin IVA</strong>. El IVA se calcula automáticamente.
+          </small>
+        </div>
+
+        <!-- Price preview -->
+        <div id="pricePreview" style="background:var(--azul-light);border-radius:8px;
+             padding:14px 18px;margin-bottom:20px;display:none">
+          <div style="font-size:.8rem;font-weight:600;color:var(--azul);margin-bottom:8px">
+            Vista previa de precios:
+          </div>
+          <div style="display:flex;gap:24px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:.72rem;color:var(--gris)">Precio sin IVA</div>
+              <div style="font-size:1rem;font-weight:700;color:var(--negro)" id="previewBase">$0.00</div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;color:var(--gris)">IVA (16%)</div>
+              <div style="font-size:1rem;font-weight:700;color:var(--gris-dark)" id="previewIVA">$0.00</div>
+            </div>
+            <div>
+              <div style="font-size:.72rem;color:var(--gris)">Precio con IVA</div>
+              <div style="font-size:1.15rem;font-weight:800;color:var(--azul)" id="previewTotal">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="descripcion">Descripción (opcional)</label>
+          <textarea id="descripcion" name="descripcion" class="form-control"
+                    placeholder="Notas o especificaciones adicionales del producto..."
+                    rows="3">{{ producto.descripcion if producto else '' }}</textarea>
+        </div>
+
+        <div style="display:flex;gap:12px;justify-content:flex-end;padding-top:8px">
+          <a href="{{ url_for('productos.index') }}" class="btn btn-ghost">Cancelar</a>
+          <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            {% if producto %}Guardar Cambios{% else %}Crear Producto{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const precioInput = document.getElementById('precio_base');
+const preview     = document.getElementById('pricePreview');
+const IVA = 0.16;
+
+function updatePreview() {
+  const base = parseFloat(precioInput.value) || 0;
+  if (base > 0) {
+    preview.style.display = 'block';
+    const iva   = base * IVA;
+    const total = base + iva;
+    const fmt = v => '$' + v.toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('previewBase').textContent  = fmt(base);
+    document.getElementById('previewIVA').textContent   = fmt(iva);
+    document.getElementById('previewTotal').textContent = fmt(total);
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+precioInput.addEventListener('input', updatePreview);
+updatePreview();
+</script>
+{% endblock %}

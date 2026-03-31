@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block page_title %}Panel de Administración{% endblock %}
+{% block breadcrumb %}Administración / Configuración{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+
+  <!-- PARÁMETROS DEL SISTEMA -->
+  <div class="card">
+    <div class="card-header">
+      <h2>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" style="margin-right:6px;vertical-align:middle">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+        </svg>
+        Parámetros del Sistema
+      </h2>
+    </div>
+    <div class="card-body">
+      <p style="font-size:.82rem;color:var(--gris);margin-bottom:18px">
+        ⚠ Estos parámetros afectan <strong>todas las cotizaciones</strong>. Los cambios aplican inmediatamente.
+      </p>
+      <form method="POST" action="{{ url_for('admin.editar_parametros') }}" id="paramsForm">
+        {% for p in parametros %}
+        <div class="form-group">
+          <label class="form-label" for="param_{{ p.nombre }}">
+            {{ p.nombre.title() }}
+            {% if p.descripcion %}
+              <span style="font-weight:400;color:var(--gris);font-size:.75rem"> — {{ p.descripcion }}</span>
+            {% endif %}
+          </label>
+          <div style="position:relative">
+            <input type="number" id="param_{{ p.nombre }}" name="param_{{ p.nombre }}"
+                   class="form-control" value="{{ p.valor }}"
+                   min="0" max="1" step="0.001" style="padding-right:50px">
+            <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                         color:var(--gris);font-size:.8rem" id="pct_{{ p.nombre }}">
+              {{ (p.valor * 100)|round(1) }}%
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+
+        <button type="button" class="btn btn-primary" style="width:100%;justify-content:center"
+                onclick="confirmarParamsEdit()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/>
+          </svg>
+          Guardar Parámetros
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- USUARIOS -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <div class="card-header">
+        <h2>Usuarios del Sistema</h2>
+        <button class="btn btn-outline btn-sm"
+                onclick="document.getElementById('newUserModal').classList.add('open')">
+          + Nuevo Usuario
+        </button>
+      </div>
+      <div style="padding:0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in usuarios %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div class="user-avatar" style="width:28px;height:28px;font-size:.75rem;
+                       background:var(--azul)">{{ u.nombre[0].upper() }}</div>
+                  <span style="font-weight:600">{{ u.nombre }}</span>
+                </div>
+              </td>
+              <td style="font-size:.82rem">{{ u.email }}</td>
+              <td><span class="badge badge-blue">{{ u.rol }}</span></td>
+              <td>
+                {% if u.activo %}
+                  <span class="badge badge-green">Activo</span>
+                {% else %}
+                  <span class="badge badge-gray">Inactivo</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.id != current_user.id %}
+                <form id="delUser-{{ u.id }}" method="POST"
+                      action="{{ url_for('admin.eliminar_usuario', id=u.id) }}" style="display:none"></form>
+                <button class="btn-icon" style="color:var(--rojo)"
+                        onclick="protectedAction('delUser-{{ u.id }}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                  </svg>
+                </button>
+                {% else %}
+                <span style="font-size:.75rem;color:var(--gris)">(tú)</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- INFO CARD -->
+    <div class="card" style="background:var(--azul);border-color:var(--azul)">
+      <div class="card-body">
+        <div style="font-family:var(--font-title);font-weight:800;font-size:1.1rem;
+                    color:#fff;margin-bottom:8px">GRUPO FÉNIX</div>
+        <div style="font-size:.8rem;color:rgba(255,255,255,.7)">
+          Ingeniería, Proyectos y Construcciones
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.2);margin:12px 0">
+        <div style="font-size:.8rem;color:rgba(255,255,255,.6)">
+          Ing. Juan Miguel V. Elizondo — (844) 122 40 14<br>
+          Ing. Jose Luis Farias — (844) 110 05 24<br>
+          ventasipcfenix@outlook.com<br>
+          ipcfenix@gmail.com
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW USER MODAL -->
+<div class="modal-overlay" id="newUserModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo Usuario</h3>
+      <button class="btn-icon" onclick="document.getElementById('newUserModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('admin.nuevo_usuario') }}" id="newUserForm">
+        <div class="form-group">
+          <label class="form-label">Nombre completo <span class="required">*</span></label>
+          <input type="text" name="nombre" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo electrónico <span class="required">*</span></label>
+          <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña <span class="required">*</span></label>
+          <input type="password" name="password" class="form-control" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol</label>
+          <select name="rol" class="form-control">
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+          Crear Usuario
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update % display next to param inputs
+document.querySelectorAll('input[id^="param_"]').forEach(inp => {
+  const nombre = inp.id.replace('param_', '');
+  const pctEl  = document.getElementById('pct_' + nombre);
+  inp.addEventListener('input', () => {
+    if (pctEl) pctEl.textContent = (parseFloat(inp.value || 0) * 100).toFixed(1) + '%';
+  });
+});
+
+function confirmarParamsEdit() {
+  openPasswordModal(() => {
+    document.getElementById('paramsForm').submit();
+  });
+}
+</script>
+{% endblock %}

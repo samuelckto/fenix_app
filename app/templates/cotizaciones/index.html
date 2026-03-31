@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Cotizaciones{% endblock %}
+{% block page_title %}Cotizaciones{% endblock %}
+{% block breadcrumb %}Operaciones / Cotizaciones{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('cotizaciones.nueva') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Nueva Cotización
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- FILTERS -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-body" style="padding:14px 20px">
+    <form method="GET" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" placeholder="Buscar por folio o cliente...">
+      </div>
+      <select name="estado" class="form-control" style="width:auto;min-width:160px">
+        <option value="">Todos los estados</option>
+        <option value="borrador"  {% if estado=='borrador'  %}selected{% endif %}>Borrador</option>
+        <option value="enviada"   {% if estado=='enviada'   %}selected{% endif %}>Enviada</option>
+        <option value="aceptada"  {% if estado=='aceptada'  %}selected{% endif %}>Aceptada</option>
+        <option value="rechazada" {% if estado=='rechazada' %}selected{% endif %}>Rechazada</option>
+      </select>
+      <button type="submit" class="btn btn-outline btn-sm">Filtrar</button>
+      {% if q or estado %}
+      <a href="{{ url_for('cotizaciones.index') }}" class="btn btn-ghost btn-sm">Limpiar</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+  <div class="card-header">
+    <h2>{{ cotizaciones|length }} cotización(es)</h2>
+  </div>
+  {% if cotizaciones %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Folio</th><th>Cliente</th><th>Empresa</th>
+          <th style="text-align:right">Subtotal</th>
+          <th style="text-align:right">Total (c/IVA)</th>
+          <th>Estado</th><th>Fecha</th>
+          <th style="text-align:center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cot in cotizaciones %}
+        <tr>
+          <td>
+            <a href="{{ url_for('cotizaciones.ver', id=cot.id) }}"
+               style="font-weight:700;color:var(--azul);text-decoration:none">
+              {{ cot.folio }}
+            </a>
+          </td>
+          <td style="font-weight:600">{{ cot.cliente.nombre }}</td>
+          <td style="color:var(--gris);font-size:.85rem">{{ cot.cliente.empresa or '—' }}</td>
+          <td style="text-align:right">${{ "{:,.2f}".format(cot.subtotal) }}</td>
+          <td style="text-align:right;font-weight:700;color:var(--azul)">${{ "{:,.2f}".format(cot.total) }}</td>
+          <td><span class="badge estado-{{ cot.estado }}">{{ cot.estado }}</span></td>
+          <td style="color:var(--gris);font-size:.82rem">{{ cot.created_at.strftime('%d/%m/%Y') }}</td>
+          <td>
+            <div style="display:flex;align-items:center;justify-content:center;gap:4px">
+              <a href="{{ url_for('cotizaciones.ver', id=cot.id) }}" class="btn-icon" title="Ver">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </a>
+              <a href="{{ url_for('cotizaciones.pdf', id=cot.id) }}" class="btn-icon" title="Descargar PDF">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="12" y1="18" x2="12" y2="12"/>
+                  <polyline points="9 15 12 18 15 15"/>
+                </svg>
+              </a>
+              <form method="POST" action="{{ url_for('cotizaciones.duplicar', id=cot.id) }}" style="display:inline">
+                <button type="submit" class="btn-icon" title="Duplicar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+    </svg>
+    <h3>Sin cotizaciones</h3>
+    <p>{% if q or estado %}No hay resultados con ese filtro{% else %}Crea tu primera cotización{% endif %}</p>
+    <a href="{{ url_for('cotizaciones.nueva') }}" class="btn btn-primary" style="margin-top:12px">
+      Nueva Cotización
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

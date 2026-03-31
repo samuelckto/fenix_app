@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}{{ cot.folio }}{% endblock %}
+{% block page_title %}{{ cot.folio }}{% endblock %}
+{% block breadcrumb %}
+  <a href="{{ url_for('cotizaciones.index') }}" style="color:var(--azul)">Cotizaciones</a> / {{ cot.folio }}
+{% endblock %}
+
+{% block topbar_actions %}
+  <span class="badge estado-{{ cot.estado }}" style="font-size:.85rem;padding:6px 14px">
+    {{ cot.estado.upper() }}
+  </span>
+  <a href="{{ url_for('cotizaciones.editar', id=cot.id) }}" class="btn btn-outline btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </svg>
+    Editar
+  </a>
+  <a href="{{ url_for('cotizaciones.pdf', id=cot.id) }}" class="btn btn-primary btn-sm">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Descargar PDF
+  </a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+
+  <!-- LEFT: Info + Products + PDF Preview -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+
+    <!-- Client + Folio -->
+    <div class="card">
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div>
+            <div style="font-size:.72rem;font-weight:700;color:var(--gris);text-transform:uppercase;
+                        letter-spacing:.06em;margin-bottom:8px">Cliente</div>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--negro)">{{ cot.cliente.nombre }}</div>
+            {% if cot.cliente.empresa %}
+            <div style="color:var(--gris-dark)">{{ cot.cliente.empresa }}</div>
+            {% endif %}
+            {% if cot.cliente.rfc %}
+            <div style="font-size:.8rem;color:var(--gris)">RFC: {{ cot.cliente.rfc }}</div>
+            {% endif %}
+            {% if cot.cliente.email %}
+            <div style="font-size:.85rem;color:var(--azul);margin-top:4px">✉ {{ cot.cliente.email }}</div>
+            {% endif %}
+            {% if cot.cliente.telefono %}
+            <div style="font-size:.85rem;color:var(--gris-dark)">☎ {{ cot.cliente.telefono }}</div>
+            {% endif %}
+          </div>
+          <div>
+            <div style="font-size:.72rem;font-weight:700;color:var(--gris);text-transform:uppercase;
+                        letter-spacing:.06em;margin-bottom:8px">Cotización</div>
+            <div style="font-size:1rem;font-weight:700;color:var(--azul)">{{ cot.folio }}</div>
+            <div style="font-size:.85rem;color:var(--gris-dark)">
+              Creada el {{ cot.created_at.strftime('%d de %B, %Y') }}
+            </div>
+            {% if cot.notas %}
+            <div style="margin-top:8px;font-size:.82rem;color:var(--gris-dark);
+                        background:var(--gris-light);padding:8px 10px;border-radius:6px">
+              {{ cot.notas }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div class="card">
+      <div class="card-header"><h2>Productos / Servicios</h2></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Producto</th><th>Unidad</th>
+              <th style="text-align:right">Cantidad</th>
+              <th style="text-align:right">P. Base</th>
+              <th style="text-align:right">P. c/IVA</th>
+              <th style="text-align:right">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in detalles %}
+            <tr>
+              <td style="color:var(--gris)">{{ loop.index }}</td>
+              <td style="font-weight:600">{{ d.nombre }}</td>
+              <td style="color:var(--gris)">{{ d.unidad }}</td>
+              <td style="text-align:right">{{ "{:,.2f}".format(d.cantidad) }}</td>
+              <td style="text-align:right;color:var(--gris-dark)">${{ "{:,.2f}".format(d.precio_base) }}</td>
+              <td style="text-align:right">${{ "{:,.2f}".format(d.precio_iva) }}</td>
+              <td style="text-align:right;font-weight:700;color:var(--azul)">
+                ${{ "{:,.2f}".format(d.importe_iva) }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PDF PREVIEW -->
+    <div class="card">
+      <div class="card-header">
+        <h2>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" style="margin-right:6px;vertical-align:middle">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          </svg>
+          Vista Previa del PDF
+        </h2>
+        <a href="{{ url_for('cotizaciones.pdf', id=cot.id) }}" class="btn btn-ghost btn-sm">
+          Descargar
+        </a>
+      </div>
+      <div class="card-body" style="padding:12px">
+        <div class="pdf-preview-panel">
+          <iframe id="pdfPreviewFrame"
+                  src="{{ url_for('cotizaciones.pdf_preview', id=cot.id) }}"
+                  title="Vista previa PDF"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Actions + Totals + Email -->
+  <div style="position:sticky;top:80px;display:flex;flex-direction:column;gap:16px">
+
+    <!-- Totales -->
+    <div class="totales-box">
+      <div style="font-family:var(--font-title);font-weight:700;color:var(--azul);
+                  font-size:.9rem;margin-bottom:14px;text-transform:uppercase">
+        Totales
+      </div>
+      <div class="total-row">
+        <span>Subtotal</span>
+        <span>${{ "{:,.2f}".format(cot.subtotal) }}</span>
+      </div>
+      <div class="total-row">
+        <span>IVA ({{ (params.iva*100)|round|int }}%)</span>
+        <span>${{ "{:,.2f}".format(cot.iva_total) }}</span>
+      </div>
+      <div class="total-row final">
+        <span class="total-label">TOTAL</span>
+        <span class="total-amount">${{ "{:,.2f}".format(cot.total) }}</span>
+      </div>
+    </div>
+
+    <!-- Estado -->
+    <div class="card">
+      <div class="card-header"><h3>Cambiar Estado</h3></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('cotizaciones.cambiar_estado', id=cot.id) }}">
+          <select name="estado" class="form-control" style="margin-bottom:10px">
+            {% for est in ['borrador','enviada','aceptada','rechazada'] %}
+            <option value="{{ est }}" {% if cot.estado == est %}selected{% endif %}>
+              {{ est.title() }}
+            </option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-outline btn-sm" style="width:100%;justify-content:center">
+            Actualizar Estado
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Enviar por Email -->
+    <div class="card">
+      <div class="card-header"><h3>Enviar por Correo</h3></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('cotizaciones.enviar', id=cot.id) }}">
+          <div class="form-group" style="margin-bottom:10px">
+            <label class="form-label" style="font-size:.78rem">Destinatario</label>
+            <input type="email" name="email" class="form-control"
+                   value="{{ cot.cliente.email or '' }}"
+                   placeholder="cliente@correo.com" style="font-size:.85rem">
+          </div>
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+              <polyline points="22,6 12,13 2,6"/>
+            </svg>
+            Enviar PDF
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="card">
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+        <form method="POST" action="{{ url_for('cotizaciones.duplicar', id=cot.id) }}">
+          <button type="submit" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Duplicar Cotización
+          </button>
+        </form>
+
+        <form id="delCotForm" method="POST" action="{{ url_for('cotizaciones.eliminar', id=cot.id) }}">
+        </form>
+        <button type="button" class="btn btn-sm" style="color:var(--rojo);border-color:rgba(220,38,38,.2);
+                width:100%;justify-content:center"
+          onclick="confirmarEliminarCot()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          </svg>
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteCotModal">
+  <div class="modal">
+    <div class="modal-header"><h3 style="color:var(--rojo)">⚠ Eliminar Cotización</h3></div>
+    <div class="modal-body">
+      <p style="font-size:.9rem;margin-bottom:16px">
+        ¿Eliminar la cotización <strong>{{ cot.folio }}</strong>? Esta acción no se puede deshacer.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Contraseña de confirmación</label>
+        <input type="password" id="delCotPass" class="form-control" placeholder="••••••••">
+      </div>
+      <p id="delCotError" style="color:var(--rojo);font-size:.8rem;min-height:1.2em"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('deleteCotModal').classList.remove('open')">
+        Cancelar
+      </button>
+      <button class="btn btn-danger" id="delCotBtn">Eliminar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmarEliminarCot() {
+  document.getElementById('delCotPass').value = '';
+  document.getElementById('delCotError').textContent = '';
+  document.getElementById('deleteCotModal').classList.add('open');
+  setTimeout(() => document.getElementById('delCotPass').focus(), 100);
+}
+
+document.getElementById('delCotBtn').addEventListener('click', async () => {
+  const password = document.getElementById('delCotPass').value;
+  if (!password) { document.getElementById('delCotError').textContent = 'Ingresa tu contraseña.'; return; }
+  const btn = document.getElementById('delCotBtn');
+  btn.disabled = true;
+  const res  = await fetch('/verify-password', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  const data = await res.json();
+  if (data.ok) {
+    document.getElementById('deleteCotModal').classList.remove('open');
+    document.getElementById('delCotForm').submit();
+  } else {
+    document.getElementById('delCotError').textContent = 'Contraseña incorrecta.';
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}
